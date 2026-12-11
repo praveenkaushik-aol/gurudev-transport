@@ -18,8 +18,7 @@
   // from the app's own page gives no icon). On a computer: straight into the app.
   var fromIcon = /[?&]home=1/.test(location.search);
   var phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-  if (fromIcon) location.replace(APP + '?src=home');
-  else if (!phone && location.hash !== '#add') location.replace(APP);
+  if (!fromIcon && !phone && location.hash !== '#add') location.replace(APP);
 </script>
 <style>
   body { margin:0; font:16px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:#F7F4EE; color:#232323; }
@@ -32,6 +31,8 @@
   ol { margin:0; padding-left:20px; } li { margin:4px 0; }
   .card.mine { outline:2px solid #E39A2D; }
   a.go { display:block; background:#E39A2D; color:#fff; text-decoration:none; font-weight:600; padding:14px; border-radius:12px; margin-top:8px; }
+  html.app, html.app body { height:100%; overflow:hidden; background:#F7F4EE; }
+  iframe.app { position:fixed; inset:0; width:100%; height:100%; border:0; }
 </style>
 </head>
 <body>
@@ -49,12 +50,27 @@
   <a class="go" id="open" href="#">Open the app</a>
 </div>
 <script>
-  document.getElementById('open').href = APP;
+  if (fromIcon) {
+    // Opened from the home-screen icon: show the app inside this page. The app hands its sign-in to
+    // this page to keep, because phones don't reliably keep what's saved inside Google's frame.
+    document.documentElement.className = 'app';
+    document.body.innerHTML = '<iframe class="app" src="' + APP + '?src=home" allow="geolocation; clipboard-write" title="Gurudev Transportation"></iframe>';
+    window.addEventListener('message', function (e) {
+      var d = e.data, host = '';
+      try { host = new URL(e.origin).hostname; } catch (x) {}
+      if (!d || !d.gt || !/(^|\.)googleusercontent\.com$/.test(host)) return;  // only the app itself
+      try {
+        if (d.hello) e.source.postMessage({ gt: true, token: localStorage.getItem('gt_token') || '' }, e.origin);
+        else if ('save' in d) { if (d.save) localStorage.setItem('gt_token', d.save); else localStorage.removeItem('gt_token'); }
+      } catch (x) {}
+    });
+  }
+  document.getElementById('open') && (document.getElementById('open').href = APP);
   // Swap #add for ?home=1, so the icon saved from this page opens the app directly (and the app knows).
-  history.replaceState(null, '', location.pathname + '?home=1');
+  if (!fromIcon) history.replaceState(null, '', location.pathname + '?home=1');
   var ua = navigator.userAgent;
-  if (/iPhone|iPad|iPod/.test(ua)) document.getElementById('ios').className += ' mine';
-  else if (/Android/.test(ua)) document.getElementById('android').className += ' mine';
+  if (!fromIcon && /iPhone|iPad|iPod/.test(ua)) document.getElementById('ios').className += ' mine';
+  else if (!fromIcon && /Android/.test(ua)) document.getElementById('android').className += ' mine';
 </script>
 </body>
 </html>
