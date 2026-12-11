@@ -1,7 +1,7 @@
 {
   "name": "Gurudev Transportation",
   "short_name": "Gurudev Trips",
-  "start_url": "./",
+  "start_url": "./?home=1",
   "display": "browser",
   "background_color": "#E39A2D",
   "theme_color": "#E39A2D",
