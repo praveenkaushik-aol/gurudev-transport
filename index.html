@@ -32,7 +32,18 @@
   .card.mine { outline:2px solid #E39A2D; }
   a.go { display:block; background:#E39A2D; color:#fff; text-decoration:none; font-weight:600; padding:14px; border-radius:12px; margin-top:8px; }
   html.app, html.app body { height:100%; overflow:hidden; background:#F7F4EE; }
-  iframe.app { position:fixed; inset:0; width:100%; height:100%; border:0; }
+  iframe.app { position:fixed; inset:0; width:100%; height:100%; border:0; opacity:0; transition:opacity .25s; }
+  iframe.app.ready { opacity:1; }
+  /* opening screen while Google loads the app */
+  .splash { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:#F7F4EE; transition:opacity .25s; }
+  .splash.gone { opacity:0; pointer-events:none; }
+  .splash img { width:96px; height:96px; border-radius:22px; box-shadow:0 6px 20px rgba(0,0,0,.15); animation:pulse 1.4s ease-in-out infinite; }
+  .splash .t { font-size:15px; color:#B86F12; font-weight:600; }
+  .splash .bar { width:140px; height:4px; border-radius:2px; background:#EDE5D7; overflow:hidden; position:relative; }
+  .splash .bar::after { content:''; position:absolute; inset:0; width:40%; border-radius:2px; background:linear-gradient(90deg,#F2CF4E,#E39A2D); animation:slide 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
+  @keyframes slide { 0% { transform:translateX(-100%); } 100% { transform:translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) { .splash img, .splash .bar::after { animation:none; } }
 </style>
 </head>
 <body>
@@ -54,13 +65,23 @@
     // Opened from the home-screen icon: show the app inside this page. The app hands its sign-in to
     // this page to keep, because phones don't reliably keep what's saved inside Google's frame.
     document.documentElement.className = 'app';
-    document.body.innerHTML = '<iframe class="app" src="' + APP + '?src=home" allow="geolocation; clipboard-write" title="Gurudev Transportation"></iframe>';
+    document.body.innerHTML = '<iframe class="app" id="app" src="' + APP + '?src=home" allow="geolocation; clipboard-write" title="Gurudev Transportation"></iframe>' +
+      '<div class="splash" id="splash"><img src="icon-512.png" alt=""><div class="t">Opening Gurudev Transportation…</div><div class="bar"></div></div>';
+    // Swap the opening screen for the app once the app says it's up (or a few seconds after it loads).
+    var shown = false;
+    var reveal = function () {
+      if (shown) return; shown = true;
+      document.getElementById('app').className = 'app ready';
+      document.getElementById('splash').className = 'splash gone';
+    };
+    document.getElementById('app').addEventListener('load', function () { setTimeout(reveal, 4000); });
+    setTimeout(reveal, 15000);
     window.addEventListener('message', function (e) {
       var d = e.data, host = '';
       try { host = new URL(e.origin).hostname; } catch (x) {}
       if (!d || !d.gt || !/(^|\.)googleusercontent\.com$/.test(host)) return;  // only the app itself
       try {
-        if (d.hello) e.source.postMessage({ gt: true, token: localStorage.getItem('gt_token') || '' }, e.origin);
+        if (d.hello) { e.source.postMessage({ gt: true, token: localStorage.getItem('gt_token') || '' }, e.origin); reveal(); }
         else if ('save' in d) { if (d.save) localStorage.setItem('gt_token', d.save); else localStorage.removeItem('gt_token'); }
       } catch (x) {}
     });
