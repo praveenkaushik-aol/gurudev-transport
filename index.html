@@ -13,9 +13,13 @@
 <script>
   // The app itself. This page only gives it a home-screen icon and a short address.
   var APP = 'https://script.google.com/macros/s/AKfycbwWjl3fnwtbqrECKLDGdeguqu7K7GEQui-hchB1HDNEGblsD2FVmVhF9tOIi_iLJVcS/exec';
-  // Opened normally: go straight to the app. Opened from the home-screen icon (?home=1): tell the
-  // app, so it stops suggesting the icon. Opened with #add: stay here and show how to add the icon.
-  if (location.hash !== '#add') location.replace(/[?&]home=1/.test(location.search) ? APP + '?src=home' : APP);
+  // From the home-screen icon (?home=1): straight into the app, telling it where it was opened from.
+  // On a phone from the QR code or a link: stay here so the icon is added from THIS page (adding it
+  // from the app's own page gives no icon). On a computer: straight into the app.
+  var fromIcon = /[?&]home=1/.test(location.search);
+  var phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  if (fromIcon) location.replace(APP + '?src=home');
+  else if (!phone && location.hash !== '#add') location.replace(APP);
 </script>
 <style>
   body { margin:0; font:16px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:#F7F4EE; color:#232323; }
@@ -34,7 +38,7 @@
 <div class="wrap">
   <img class="icon" src="icon-512.png" alt="">
   <h1>Gurudev Transportation</h1>
-  <p class="sub">Put the app on your phone's home screen</p>
+  <p class="sub">Add the app to your home screen from <b>this page</b>, then open it from the icon.</p>
   <div class="card" id="ios"><h2>iPhone (Safari)</h2><ol>
     <li>Tap the <b>Share</b> button (square with an arrow).</li>
     <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
